@@ -1,0 +1,11 @@
+/target/
+/.toolchain/
+/app/
+/ui-test/
+/ui-*-backup-*/
+/legacy-presence-backup*.zip
+/config.json
+/app-name.txt
+*.exe
+*.log
+*.settings.bak

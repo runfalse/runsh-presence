@@ -1,0 +1,16 @@
+{
+  "applicationId": "",
+  "mode": "custom",
+  "project": "My project",
+  "imageKey": "your_asset_key",
+  "imageText": "Your image",
+  "customDetails": "Custom Rich Presence",
+  "customState": "My activity",
+  "showTimer": true,
+  "promoLabel": "",
+  "promoUrl": "",
+  "portfolioUrl": "",
+  "githubUrl": "",
+  "telegramUrl": "",
+  "enabled": true
+}
