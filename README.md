@@ -1,21 +1,51 @@
 # RUNSH.PW Rich Presence Studio (Rust)
 
-A native Windows tray application for custom Discord Rich Presence. One executable, direct local Discord IPC, no Node.js, .NET or Discord account token. The settings editor supports custom details/state, images, timer, optional HTTPS link, automatic activity modes, and previews.
+Нативное приложение для Windows, позволяющее настроить собственную активность Discord Rich Presence прямо из системного трея.
 
-## Build
-Install Rust for Windows (see rustup.rs), then run:
+Один исполняемый файл на Rust, прямое подключение к настольному клиенту Discord через локальный IPC. Не требует Node.js, .NET или токена аккаунта Discord.
 
-    cargo test --release --locked
-    cargo build --release --locked
+## Возможности
 
-Copy the built target/release/runsh-presence.exe into a separate runtime directory. Copy config.example.json to config.json in that directory and enter the Application ID of your own app from the Discord Developer Portal. An Application ID is public; do not enter a bot or user token.
+- Настраиваемый заголовок и текст активности.
+- Изображение из ассетов Discord или по публичной HTTPS-ссылке.
+- Таймер активности и опциональная кнопка со ссылкой.
+- Автоматический и пользовательский режимы активности.
+- Живой предпросмотр карточки в окне настроек.
+- Работа в системном трее и возможность автозапуска с Windows.
 
-Set imageKey to a Discord asset key or a public HTTPS image URL. The optional runsh-pw.gif and runsh.ico files placed alongside the executable supply the local branded preview and tray icon. They are not required for Discord IPC; without them the app uses a placeholder/default icon. Use only assets you have rights to publish.
+## Сборка
 
-Start the executable while Discord desktop is running. Double-click the tray icon or select Settings in its context menu. Select Exit to close. To start with Windows, put a shortcut to the executable in shell:startup. The application stores its settings locally in config.json beside its executable.
+Установите [Rust для Windows](https://rustup.rs/), затем выполните в папке проекта:
 
-Automatic gaming mode is tailored to the original Majestic RP use case; Custom mode lets users specify their own text, image, timer and link.
+```powershell
+cargo test --release --locked
+cargo build --release --locked
+```
 
-The app, .toolchain, target, ui-test and legacy backup directories/files are excluded from Git. Do not publish personal configuration or credentials.
+## Настройка и запуск
 
-The project has no chosen public license yet; the owner can select a license at publication.
+1. Скопируйте собранный файл `target/release/runsh-presence.exe` в отдельную папку.
+2. Скопируйте `config.example.json` в ту же папку под именем `config.json`.
+3. Укажите Application ID своего приложения из [Discord Developer Portal](https://discord.com/developers/applications). Application ID является публичным идентификатором. **Не вводите токен бота или пользователя.**
+4. В параметре `imageKey` укажите ключ ассета Discord или публичную HTTPS-ссылку на изображение.
+5. Запустите настольный клиент Discord, затем запустите `runsh-presence.exe`.
+
+При желании поместите файлы `runsh-pw.gif` и `runsh.ico` рядом с исполняемым файлом: они используются для фирменного предпросмотра и значка в трее. Без них приложение использует стандартные изображения. Эти файлы не обязательны для работы Discord IPC. Используйте только те материалы, на публикацию которых у вас есть права.
+
+## Управление
+
+Дважды щёлкните по значку в системном трее или выберите **Settings / Настройки** в контекстном меню. Чтобы закрыть приложение, выберите **Exit / Выход**.
+
+Для автозапуска вместе с Windows нажмите `Win + R`, введите `shell:startup` и поместите туда ярлык на исполняемый файл.
+
+Настройки хранятся локально в файле `config.json` рядом с приложением.
+
+Автоматический игровой режим рассчитан на исходный сценарий с Majestic RP. Режим **Custom / Свой** позволяет задать собственный текст, изображение, таймер и ссылку.
+
+## Конфиденциальность
+
+Папки и файлы `app`, `.toolchain`, `target`, `ui-test`, а также резервные копии старой версии исключены из Git. Не публикуйте личную конфигурацию и учётные данные.
+
+## Лицензия
+
+Публичная лицензия проекта пока не выбрана.
