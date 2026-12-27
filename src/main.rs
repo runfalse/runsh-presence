@@ -23,7 +23,7 @@ use windows_sys::Win32::{
     Graphics::Gdi::*,
     System::{
         LibraryLoader::GetModuleHandleW,
-        Threading::{CreateMutexW, ReleaseMutex},
+        Threading::{CreateMutexW, ReleaseMutex, WaitForSingleObject},
     },
     UI::{Controls::*, Shell::*, WindowsAndMessaging::*},
 };
@@ -46,6 +46,9 @@ const FIRST: u16 = 218;
 const VIDEO: u16 = 219;
 const PORTAL: u16 = 220;
 const JUMP: u16 = 221;
+const AUTO_UPDATE: u16 = 222;
+const CHECK_UPDATES: usize = 2;
+const POLL_UPDATE: usize = 3;
 const TAB: u16 = 230;
 const KIND: u16 = 240;
 const APP_ID: u16 = 300;
@@ -229,6 +232,7 @@ impl Preview {
 struct App {
     base: PathBuf,
     config: Config,
+    updater: update::Updater,
     root: HWND,
     settings: HWND,
     controls: HashMap<u16, HWND>,
@@ -400,6 +404,7 @@ impl App {
             AUTO_MUSIC => self.editing.auto_music ^= true,
             FIRST => self.editing.music_first ^= true,
             VIDEO => self.editing.include_video ^= true,
+            AUTO_UPDATE => self.editing.auto_update ^= true,
             PORTAL => {
                 ShellExecuteW(
                     self.settings,
@@ -649,6 +654,7 @@ impl App {
         self.button(window, CLOSE, "Закрыть в трей", 960, 22, 39, 31);
         self.button(window, ENABLED, "Показывать в Discord", 28, 738, 231, 40);
         self.button(window, TIMER, "Таймер активности", 272, 738, 230, 40);
+        self.button(window, AUTO_UPDATE, "Автообновления", 501, 738, 210, 40);
         self.button(window, CANCEL, "Отмена", 728, 738, 115, 41);
         self.button(window, SAVE, "Сохранить", 854, 738, 148, 41);
         self.layout();
@@ -897,6 +903,35 @@ unsafe extern "system" fn root_proc(
     let a = &mut *p;
     match msg {
         WM_NCCREATE => DefWindowProcW(hwnd, msg, wparam, lparam),
+        WM_TIMER if wparam == CHECK_UPDATES => {
+            SetTimer(hwnd, CHECK_UPDATES, 6 * 60 * 60 * 1000, None);
+            if a.config.auto_update {
+                a.updater.start(false);
+                SetTimer(hwnd, POLL_UPDATE, 1000, None);
+            }
+            0
+        }
+        WM_TIMER if wparam == POLL_UPDATE => {
+            let status = a.updater.poll(a.config.auto_update, !a.settings.is_null());
+            if !a.updater.busy() {
+                KillTimer(hwnd, POLL_UPDATE);
+            }
+            match status {
+                update::Status::Restart => {
+                    DestroyWindow(hwnd);
+                }
+                update::Status::Idle => {}
+                update::Status::Notice(message) | update::Status::Error(message) => {
+                    MessageBoxW(
+                        hwnd,
+                        wide(&message).as_ptr(),
+                        wide("RUNSH.PW · Обновления").as_ptr(),
+                        MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND,
+                    );
+                }
+            }
+            0
+        }
         TRAY_MSG => {
             let ev = lparam as u32;
             if ev == WM_LBUTTONDBLCLK {
@@ -907,10 +942,7 @@ unsafe extern "system" fn root_proc(
                 AppendMenuW(menu, MF_STRING, MENU_SETTINGS as usize, s.as_ptr());
                 let s = wide("Перезапустить");
                 AppendMenuW(menu, MF_STRING, MENU_RESTART as usize, s.as_ptr());
-                let s = wide(concat!(
-                    "Проверить обновления · v",
-                    env!("CARGO_PKG_VERSION")
-                ));
+                let s = wide(&a.updater.label());
                 AppendMenuW(menu, MF_STRING, MENU_UPDATE as usize, s.as_ptr());
                 AppendMenuW(menu, MF_SEPARATOR, 0, null());
                 let s = wide("Выход");
@@ -932,7 +964,10 @@ unsafe extern "system" fn root_proc(
                 match cmd {
                     MENU_SETTINGS => a.open_settings(),
                     MENU_RESTART => a.restart.store(true, Ordering::Relaxed),
-                    MENU_UPDATE => update::check(),
+                    MENU_UPDATE => {
+                        a.updater.start(true);
+                        SetTimer(hwnd, POLL_UPDATE, 500, None);
+                    }
                     MENU_EXIT => {
                         DestroyWindow(hwnd);
                     }
@@ -1000,7 +1035,17 @@ fn main() {
         if mutex.is_null() {
             return;
         }
-        if GetLastError() == ERROR_ALREADY_EXISTS {
+        let already_running = GetLastError() == ERROR_ALREADY_EXISTS;
+        let after_update = args.iter().any(|arg| arg == "--after-update");
+        if already_running && after_update {
+            if !matches!(
+                WaitForSingleObject(mutex, 30000),
+                WAIT_OBJECT_0 | WAIT_ABANDONED
+            ) {
+                CloseHandle(mutex);
+                return;
+            }
+        } else if already_running {
             if !test {
                 let h = FindWindowW(
                     wide("RunshPresenceRustTray").as_ptr(),
@@ -1026,6 +1071,7 @@ fn main() {
         let mut a = Box::new(App {
             base: base.clone(),
             config,
+            updater: update::Updater::default(),
             root: null_mut(),
             settings: null_mut(),
             controls: HashMap::new(),
@@ -1120,6 +1166,12 @@ fn main() {
             return;
         }
         a.log("tray running");
+        if !test {
+            if after_update {
+                update::refresh_registration(&base);
+            }
+            SetTimer(root, CHECK_UPDATES, 8000, None);
+        }
         let mut w = None;
         {
             let (b, s, l) = (base.clone(), stop.clone(), live.clone());

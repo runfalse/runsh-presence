@@ -53,6 +53,7 @@ pub struct Config {
     pub custom_state: String,
     pub show_timer: bool,
     pub enabled: bool,
+    pub auto_update: bool,
     pub activity_type: u8,
     pub second_label: String,
     pub second_url: String,
@@ -87,6 +88,7 @@ impl Default for Config {
             custom_state: "RUNSH.PW".into(),
             show_timer: true,
             enabled: true,
+            auto_update: true,
             activity_type: 0,
             second_label: String::new(),
             second_url: String::new(),
@@ -409,6 +411,17 @@ pub fn parse_memphis(s: &str) -> Option<u32> {
     }
 }
 pub fn http_get(url: &str, max: usize) -> io::Result<Vec<u8>> {
+    get_https(url, max, false)
+}
+
+pub fn release_asset(url: &str, max: usize) -> io::Result<Vec<u8>> {
+    if !url.starts_with("https://github.com/runfalse/runsh-presence/releases/download/") {
+        return Err(io::Error::other("unexpected release source"));
+    }
+    get_https(url, max, true)
+}
+
+fn get_https(url: &str, max: usize, github_asset: bool) -> io::Result<Vec<u8>> {
     let rest = url
         .strip_prefix("https://")
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "HTTPS required"))?;
@@ -461,13 +474,20 @@ pub fn http_get(url: &str, max: usize) -> io::Result<Vec<u8>> {
         if req.0.is_null() {
             return Err(io::Error::last_os_error());
         }
-        let mut policy = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
-        WinHttpSetOption(
+        let mut policy = if github_asset {
+            WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP
+        } else {
+            WINHTTP_OPTION_REDIRECT_POLICY_NEVER
+        };
+        if WinHttpSetOption(
             req.0,
             WINHTTP_OPTION_REDIRECT_POLICY,
             &mut policy as *mut _ as *const _,
             4,
-        );
+        ) == 0
+        {
+            return Err(io::Error::last_os_error());
+        }
         if WinHttpSendRequest(req.0, std::ptr::null(), 0, std::ptr::null(), 0, 0, 0) == 0
             || WinHttpReceiveResponse(req.0, std::ptr::null_mut()) == 0
         {

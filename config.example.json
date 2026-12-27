@@ -7,6 +7,7 @@
   "customDetails": "Custom Rich Presence",
   "customState": "My activity",
   "showTimer": true,
+  "autoUpdate": true,
   "activityType": 0,
   "autoMusic": false,
   "musicFirst": true,

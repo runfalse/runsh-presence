@@ -61,18 +61,22 @@ impl App {
             }
             _ => self.get(id),
         };
-        let backdrop = if matches!(id, MINIMIZE | CLOSE | SAVE | CANCEL | TIMER | ENABLED) {
+        let backdrop = if matches!(
+            id,
+            MINIMIZE | CLOSE | SAVE | CANCEL | TIMER | ENABLED | AUTO_UPDATE
+        ) {
             bg()
         } else {
             panel()
         };
         fill(dc, r, backdrop);
-        if (TIMER..=VIDEO).contains(&id) {
+        if (TIMER..=VIDEO).contains(&id) || id == AUTO_UPDATE {
             let on = match id {
                 TIMER => self.editing.show_timer,
                 ENABLED => self.editing.enabled,
                 FIRST => self.editing.music_first,
                 VIDEO => self.editing.include_video,
+                AUTO_UPDATE => self.editing.auto_update,
                 _ => self.editing.auto_music,
             };
             let y = (h - scale(22)) / 2;

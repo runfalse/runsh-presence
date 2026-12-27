@@ -75,6 +75,7 @@ SectionEnd
 Section "Uninstall"
   !insertmacro RequireClosed
   Delete "$INSTDIR\runsh-presence.exe"
+  Delete "$INSTDIR\runsh-presence.exe.runsh-previous"
   Delete "$INSTDIR\uninstall-runsh-presence.exe"
   ReadRegStr $0 HKCU "${KEY}" "InstallLocation"
   StrCmp $0 "$INSTDIR" 0 done
