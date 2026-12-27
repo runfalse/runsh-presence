@@ -58,6 +58,7 @@ pub struct Config {
     pub second_label: String,
     pub second_url: String,
     pub auto_music: bool,
+    pub music_cover: bool,
     pub music_first: bool,
     pub include_video: bool,
     pub player_filter: String,
@@ -93,6 +94,7 @@ impl Default for Config {
             second_label: String::new(),
             second_url: String::new(),
             auto_music: false,
+            music_cover: true,
             music_first: true,
             include_video: false,
             player_filter: String::new(),
@@ -364,7 +366,9 @@ pub fn activity(
     if !state.trim().is_empty() {
         a["state"] = json!(bounded(&state, 128));
     }
-    if !c.image_key.is_empty() {
+    if let Some(cover) = crate::cover::selected(c, mode, track) {
+        a["assets"] = json!({"large_image":cover.url, "large_text":bounded(&cover.caption,128)});
+    } else if !c.image_key.is_empty() {
         a["assets"] = json!({"large_image":c.image_key});
         if !c.image_text.is_empty() {
             a["assets"]["large_text"] = json!(bounded(&c.image_text, 128));
@@ -686,6 +690,7 @@ impl SessionClock {
 // Keep slow WinRT providers and the optional server query off the IPC thread.
 pub fn monitor(base: PathBuf, stop: Arc<AtomicBool>, live: Arc<Live>, test: bool) {
     let mut media = None;
+    let mut covers = crate::cover::Cache::default();
     while !stop.load(Ordering::Relaxed) {
         let current = Config::read(&base.join("config.json"))
             .ok()
@@ -702,6 +707,11 @@ pub fn monitor(base: PathBuf, stop: Arc<AtomicBool>, live: Arc<Live>, test: bool
         }
         if let Some(c) = current.as_ref().filter(|c| c.mode == "auto") {
             sources.detected = Some(detect_mode(c))
+        }
+        // Only a saved, enabled activity can trigger a catalog request.
+        // The settings draft can reuse the result, but never starts a lookup.
+        if let Some(cfg) = &current {
+            covers.attach(cfg, &mut sources);
         }
         let mut preview = sources.clone();
         if let Some(c) = draft.as_ref().filter(|c| c.mode == "auto") {

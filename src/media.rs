@@ -20,6 +20,7 @@ pub struct Track {
     pub player: String,
     pub video: bool,
     pub timeline: Option<(u64, u64)>,
+    pub cover: Option<std::sync::Arc<crate::cover::Cover>>,
 }
 
 fn timeline(session: &Session) -> Option<(u64, u64)> {
@@ -57,9 +58,14 @@ fn read(session: Session) -> Option<Track> {
         .and_then(|v| v.Value())
         .ok()
         == Some(MediaPlaybackType::Video);
+    let artist = props.Artist().unwrap_or_default().to_string();
     Some(Track {
         title: title.trim().into(),
-        artist: props.Artist().unwrap_or_default().to_string(),
+        artist: if artist.trim().is_empty() {
+            props.AlbumArtist().unwrap_or_default().to_string()
+        } else {
+            artist
+        },
         album: props.AlbumTitle().unwrap_or_default().to_string(),
         player: session
             .SourceAppUserModelId()
@@ -67,6 +73,7 @@ fn read(session: Session) -> Option<Track> {
             .to_string(),
         video,
         timeline: timeline(&session),
+        cover: None,
     })
 }
 

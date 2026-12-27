@@ -70,13 +70,14 @@ impl App {
             panel()
         };
         fill(dc, r, backdrop);
-        if (TIMER..=VIDEO).contains(&id) || id == AUTO_UPDATE {
+        if (TIMER..=VIDEO).contains(&id) || matches!(id, AUTO_UPDATE | MUSIC_COVER) {
             let on = match id {
                 TIMER => self.editing.show_timer,
                 ENABLED => self.editing.enabled,
                 FIRST => self.editing.music_first,
                 VIDEO => self.editing.include_video,
                 AUTO_UPDATE => self.editing.auto_update,
+                MUSIC_COVER => self.editing.music_cover,
                 _ => self.editing.auto_music,
             };
             let y = (h - scale(22)) / 2;
@@ -303,6 +304,12 @@ impl App {
                     530,
                     "Пустой фильтр разрешает все плееры, включая браузеры.",
                 );
+                label(
+                    44,
+                    677,
+                    530,
+                    "Для обложки Deezer получит исполнителя и название трека.",
+                );
             }
             2 => {
                 label(
@@ -389,7 +396,10 @@ impl App {
         );
         label(646, 215, 320, verb);
         let card = r(646, 246, 94, 94);
-        if let Some(p) = &self.preview {
+        let artwork = crate::cover::selected(&c, mode, track);
+        if let Some(cover) = artwork {
+            bitmap(dc, card, 94, 94, &cover.pixels);
+        } else if let Some(p) = &self.preview {
             bitmap(dc, card, 94, 94, &p.frames[p.idx]);
         } else {
             rounded(dc, card, bg(), rgb(81, 51, 44), self.px(16));
@@ -472,7 +482,11 @@ impl App {
         txt(
             dc,
             r(635, bottom + 17, 350, 21),
-            "●  LOCAL IPC  /  NO TOKEN",
+            if artwork.is_some() {
+                "●  LOCAL IPC  /  ОБЛОЖКА DEEZER"
+            } else {
+                "●  LOCAL IPC  /  NO TOKEN"
+            },
             self.small,
             accent(),
             LINE,
@@ -506,6 +520,8 @@ impl App {
             "Запустите воспроизведение и проверьте фильтр плеера."
         } else if c != self.config {
             "Изменения вступят в силу после сохранения."
+        } else if mode == Mode::Music && c.music_cover && track.is_some_and(|t| !t.video) {
+            "Если обложки в Deezer нет, появится картинка из «Оформления»."
         } else {
             "Название приложения задаётся в Discord Developer Portal."
         };

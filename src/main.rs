@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod core;
+mod cover;
 mod draw;
 mod media;
 mod update;
@@ -47,6 +48,7 @@ const VIDEO: u16 = 219;
 const PORTAL: u16 = 220;
 const JUMP: u16 = 221;
 const AUTO_UPDATE: u16 = 222;
+const MUSIC_COVER: u16 = 223;
 const CHECK_UPDATES: usize = 2;
 const POLL_UPDATE: usize = 3;
 const TAB: u16 = 230;
@@ -311,7 +313,7 @@ impl App {
         for i in 0..4 {
             show(KIND + i, self.visible(10))
         }
-        for id in [FIRST, AUTO_MUSIC, VIDEO] {
+        for id in [FIRST, AUTO_MUSIC, VIDEO, MUSIC_COVER] {
             show(id, self.page == 1)
         }
         show(PORTAL, self.page == 0);
@@ -402,6 +404,7 @@ impl App {
             TIMER => self.editing.show_timer ^= true,
             ENABLED => self.editing.enabled ^= true,
             AUTO_MUSIC => self.editing.auto_music ^= true,
+            MUSIC_COVER => self.editing.music_cover ^= true,
             FIRST => self.editing.music_first ^= true,
             VIDEO => self.editing.include_video ^= true,
             AUTO_UPDATE => self.editing.auto_update ^= true,
@@ -648,7 +651,8 @@ impl App {
             38,
         );
         self.button(window, FIRST, "Музыка важнее игры", 44, 274, 534, 38);
-        self.button(window, VIDEO, "Включать видео", 44, 319, 534, 38);
+        self.button(window, VIDEO, "Включать видео", 44, 319, 230, 38);
+        self.button(window, MUSIC_COVER, "Обложка трека", 315, 319, 263, 38);
         self.button(window, REFRESH, "Обновить картинку", 44, 465, 202, 39);
         self.button(window, MINIMIZE, "Свернуть", 912, 22, 39, 31);
         self.button(window, CLOSE, "Закрыть в трей", 960, 22, 39, 31);

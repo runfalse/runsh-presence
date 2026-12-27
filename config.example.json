@@ -10,6 +10,7 @@
   "autoUpdate": true,
   "activityType": 0,
   "autoMusic": false,
+  "musicCover": true,
   "musicFirst": true,
   "includeVideo": false,
   "playerFilter": "",
